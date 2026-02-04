@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <title>ICT Matrix Photo Renamer Tool</title>
+    <style>
+        body {
+            font-family: monospace;
+            background: #111;
+            color: #0f0;
+            margin: 0;
+            padding: 20px;
+        }
+
+        h1 {
+            border-bottom: 2px solid #0f0;
+            padding-bottom: 10px;
+        }
+
+        .container {
+            display: flex;
+            gap: 20px;
+        }
+
+        .sidebar {
+            width: 200px;
+            background: #222;
+            padding: 10px;
+        }
+
+        .class-btn {
+            display: block;
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 5px;
+            background: #000;
+            color: #0f0;
+            border: 1px solid #0f0;
+            cursor: pointer;
+            text-align: left;
+        }
+
+        .class-btn.active {
+            background: #0f0;
+            color: #000;
+        }
+
+        .main {
+            flex: 1;
+        }
+
+        .row {
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid #333;
+            padding: 5px 0;
+        }
+
+        .col-student {
+            flex: 1;
+        }
+
+        .col-photo {
+            flex: 1;
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+
+        select {
+            background: #000;
+            color: #fff;
+            border: 1px solid #555;
+            padding: 5px;
+            max-width: 300px;
+        }
+
+        .photo-preview {
+            width: 50px;
+            height: 60px;
+            border: 1px dashed #555;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+
+        .photo-preview img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        button {
+            cursor: pointer;
+            padding: 5px 10px;
+            background: #0f0;
+            border: none;
+            font-weight: bold;
+        }
+
+        #script-output {
+            width: 100%;
+            height: 200px;
+            background: #000;
+            color: #ccc;
+            border: 1px solid #555;
+            margin-top: 20px;
+            font-family: monospace;
+        }
+
+        .status-ok {
+            color: #0f0;
+        }
+
+        .status-warn {
+            color: orange;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>PHOTO ALIGNMENT TOOL</h1>
+    <div class="container">
+        <div class="sidebar" id="class-list"></div>
+        <div class="main">
+            <div id="toolbar" style="margin-bottom: 20px;">
+                <button onclick="autoAlign()">AUTO ALIGN (SEQUENTIAL)</button>
+                <button onclick="generateScript()">GENERATE SCRIPT</button>
+                <button onclick="refreshData()" style="background: #0a0; color: #fff; margin-left: 10px;">REFRESH DATA
+                    (MANIFEST)</button>
+                <button onclick="refreshPreviews()" style="background: #00f; color: #fff; margin-left: 10px;">REFRESH
+                    PREVIEWS</button>
+                <button onclick="validatePhotos()" style="background: #a00; color: #fff; margin-left: 10px;">REMOVE
+                    MISSING PHOTOS</button>
+
+                <label
+                    style="background: #f0f; color: #fff; padding: 5px 10px; cursor: pointer; font-weight: bold; margin-left: 10px;">
+                    LOAD LOCAL FOLDER
+                    <input type="file" id="folder-input" webkitdirectory directory multiple style="display: none;"
+                        onchange="handleFolderSelect(this)">
+                </label>
+                <button onclick="clearCustomPhotos()" style="background: #555; color: #fff; margin-left: 10px;">CLEAR
+                    CUSTOM</button>
+
+                <span id="stats" style="margin-left: 20px;"></span>
+            </div>
+            <div id="mapping-area"></div>
+            <textarea id="script-output" placeholder="Batch script will appear here..."></textarea>
+            <p>1. Align photos. 2. Generate Script. 3. Copy script content to 'rename_photos.bat' and run.</p>
+        </div>
+    </div>
+
+    <!-- Load Data -->
+    <script src="scripts/data_seed.js"></script>
+    <script src="scripts/photo_manifest.js"></script>
+
+    <script>
+        let currentClass = null;
+        // Group students by class
+        const studentsByClass = {};
+        window.SEED_DATA.forEach(s => {
+            if (!studentsByClass[s.class]) studentsByClass[s.class] = [];
+            studentsByClass[s.class].push(s);
+        });
+
+        // Photos by class from manifest
+        let photosByClass = window.PHOTO_MANIFEST || {};
+
+        // Custom local photos [filename] -> {path: blobUrl, filename: string, localFile: File}
+        let customPhotos = [];
+
+        // State: Mappings [StudentID] -> PhotoPath (or PhotoObject)
+        const mappings = {};
+
+        function init() {
+            const sidebar = document.getElementById('class-list');
+            Object.keys(studentsByClass).sort().forEach(cls => {
+                const btn = document.createElement('button');
+                btn.className = 'class-btn';
+                btn.innerText = cls;
+                btn.onclick = () => loadClass(cls);
+                sidebar.appendChild(btn);
+            });
+
+            // Generate mappings init
+            window.SEED_DATA.forEach(s => {
+                mappings[s.id] = "";
+            });
+
+            if (Object.keys(studentsByClass).length > 0) {
+                loadClass(Object.keys(studentsByClass)[0]);
+            }
+        }
+
+        function loadClass(cls) {
+            currentClass = cls;
+            document.querySelectorAll('.class-btn').forEach(b => {
+                b.classList.toggle('active', b.innerText === cls);
+            });
+
+            const area = document.getElementById('mapping-area');
+            area.innerHTML = '';
+
+            const students = studentsByClass[cls];
+            let photos = photosByClass[cls] || [];
+
+            // Add custom photos to the list
+            if (customPhotos.length > 0) {
+                photos = [...photos, ...customPhotos];
+            }
+
+            // Sort photos by name (timestamp)
+            photos.sort((a, b) => a.filename.localeCompare(b.filename));
+
+            students.forEach(s => {
+                const row = document.createElement('div');
+                row.className = 'row';
+
+                // Student Info
+                const info = document.createElement('div');
+                info.className = 'col-student';
+                info.innerHTML = `<strong>${s.name}</strong><br><small>${s.id}</small>`;
+
+                // Photo Selector
+                const colPhoto = document.createElement('div');
+                colPhoto.className = 'col-photo';
+
+                const select = document.createElement('select');
+                select.id = `sel-${s.id}`;
+                select.onchange = (e) => updateMapping(s.id, e.target.value);
+
+                const box = document.createElement('div');
+                box.className = 'photo-preview';
+                box.id = `preview-${s.id}`;
+
+                // Options
+                const optDefault = document.createElement('option');
+                optDefault.value = "";
+                optDefault.innerText = "-- No Photo --";
+                select.appendChild(optDefault);
+
+                photos.forEach(p => {
+                    const opt = document.createElement('option');
+                    opt.value = p.path;
+                    opt.innerText = p.filename;
+                    if (mappings[s.id] === p.path) opt.selected = true;
+                    select.appendChild(opt);
+                });
+
+                colPhoto.appendChild(select);
+                colPhoto.appendChild(box);
+
+                // Add Manual Remove Button (X)
+                const delBtn = document.createElement('button');
+                delBtn.innerText = 'X';
+                delBtn.style.padding = '2px 8px';
+                delBtn.style.background = '#a00';
+                delBtn.style.color = '#fff';
+                delBtn.style.fontSize = '12px';
+                delBtn.title = "Remove photo from pool (Session only)";
+                delBtn.onclick = () => {
+                    const currentPath = mappings[s.id];
+                    if (!currentPath) return;
+                    if (confirm(`Remove this photo from selection pool?`)) {
+                        removeFromPool(currentPath);
+                    }
+                };
+                colPhoto.appendChild(delBtn);
+
+                row.appendChild(info);
+                row.appendChild(colPhoto);
+                area.appendChild(row);
+
+                // Initial preview
+                updateMapping(s.id, mappings[s.id]);
+            });
+
+            updateStats();
+        }
+
+        function updateMapping(studentId, path) {
+            mappings[studentId] = path;
+            const preview = document.getElementById(`preview-${studentId}`);
+            if (path) {
+                preview.innerHTML = `<img src="${path}">`;
+                // Also update dropdown if called programmatically
+                const sel = document.getElementById(`sel-${studentId}`);
+                if (sel) sel.value = path;
+            } else {
+                preview.innerHTML = '';
+                const sel = document.getElementById(`sel-${studentId}`);
+                if (sel) sel.value = "";
+            }
+        }
+
+        function autoAlign() {
+            if (!currentClass) return;
+            const students = studentsByClass[currentClass];
+            let photos = (photosByClass[currentClass] || []);
+            if (customPhotos.length > 0) {
+                photos = [...photos, ...customPhotos];
+            }
+            photos.sort((a, b) => a.filename.localeCompare(b.filename));
+
+            students.forEach((s, idx) => {
+                if (photos[idx]) {
+                    updateMapping(s.id, photos[idx].path);
+                } else {
+                    updateMapping(s.id, "");
+                }
+            });
+        }
+
+        function generateScript() {
+            let script = "@echo off\n";
+            script += "mkdir images\\students 2>nul\n\n";
+
+            Object.keys(mappings).forEach(id => {
+                const src = mappings[id];
+                if (src) {
+                    // src might be a path string or a blob URL
+                    let srcPath = src;
+
+                    // If it's a blob url, we need the filename from customPhotos
+                    const custom = customPhotos.find(p => p.path === src);
+                    if (custom) {
+                        // We can't know the full disk path from JS
+                        // We assume the user will place the folder in the same directory or provide it
+                        srcPath = custom.fullPath || custom.filename;
+                    }
+
+                    // Sanitize ID
+                    const destName = id.replace(/\//g, '_') + ".jpg";
+                    // Convert slashes for Windows
+                    const srcWin = srcPath.replace(/\//g, '\\');
+
+                    if (custom) {
+                        script += `REM Manually check path for: ${custom.filename}\n`;
+                    }
+                    script += `copy /Y "${srcWin}" "images\\students\\${destName}"\n`;
+                }
+            });
+
+            script += "\necho Done!\npause";
+            document.getElementById('script-output').value = script;
+        }
+
+        function refreshPreviews() {
+            const imgs = document.querySelectorAll('.photo-preview img');
+            const time = new Date().getTime();
+            imgs.forEach(img => {
+                const base = img.src.split('?')[0];
+                img.src = base + '?v=' + time;
+            });
+        }
+
+        function updateStats() {
+            if (!currentClass) return;
+            const sCount = studentsByClass[currentClass].length;
+            const pCount = (photosByClass[currentClass] || []).length;
+            const diff = pCount - sCount;
+            const el = document.getElementById('stats');
+            el.innerText = `Students: ${sCount}, Photos: ${pCount} (${diff > 0 ? '+' + diff : diff})`;
+            el.className = diff === 0 ? 'status-ok' : 'status-warn';
+        }
+
+        async function refreshData() {
+            console.log("Refreshing manifest...");
+            const script = document.createElement('script');
+            script.src = 'scripts/photo_manifest.js?v=' + new Date().getTime();
+            script.onload = () => {
+                console.log("Manifest reloaded!");
+                // Update the local reference
+                photosByClass = window.PHOTO_MANIFEST || {};
+
+                if (currentClass) {
+                    loadClass(currentClass);
+                }
+                alert("Manifest Refreshed!");
+            };
+            document.head.appendChild(script);
+        }
+
+        async function validatePhotos() {
+            if (!currentClass) return;
+            console.log("Validating photos...");
+            const photos = photosByClass[currentClass] || [];
+            if (photos.length === 0) return;
+
+            const validPhotos = [];
+            let removedCount = 0;
+
+            for (const p of photos) {
+                try {
+                    const res = await fetch(p.path, { method: 'HEAD' });
+                    if (res.ok) {
+                        validPhotos.push(p);
+                    } else {
+                        removedCount++;
+                        console.warn(`Photo not found: ${p.path}`);
+                    }
+                } catch (e) {
+                    removedCount++;
+                    console.error(`Error checking photo: ${p.path}`, e);
+                }
+            }
+
+            if (removedCount > 0) {
+                photosByClass[currentClass] = validPhotos;
+                loadClass(currentClass);
+                alert(`Removed ${removedCount} missing photos from the list.`);
+            } else {
+                alert("All photos are present.");
+            }
+        }
+
+        function removeFromPool(path) {
+            // Remove from manifest
+            Object.keys(photosByClass).forEach(cls => {
+                photosByClass[cls] = photosByClass[cls].filter(p => p.path !== path);
+            });
+            // Remove from custom
+            customPhotos = customPhotos.filter(p => p.path !== path);
+
+            // Clear any mappings using this path
+            Object.keys(mappings).forEach(id => {
+                if (mappings[id] === path) mappings[id] = "";
+            });
+
+            loadClass(currentClass);
+        }
+
+        function handleFolderSelect(input) {
+            const files = Array.from(input.files).filter(f => f.type.startsWith('image/'));
+            if (files.length === 0) return;
+
+            customPhotos = files.map(f => ({
+                filename: f.name,
+                path: URL.createObjectURL(f),
+                fullPath: f.webkitRelativePath // This is folder/filename.jpg
+            }));
+
+            console.log(`Loaded ${customPhotos.length} custom photos`);
+            if (currentClass) loadClass(currentClass);
+            alert(`Loaded ${customPhotos.length} photos from custom folder.`);
+        }
+
+        function clearCustomPhotos() {
+            customPhotos = [];
+            if (currentClass) loadClass(currentClass);
+            alert("Custom photos cleared.");
+        }
+
+        window.onload = init;
+    </script>
+</body>
+
+</html>

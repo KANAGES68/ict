@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ICT Attendance Scanner</title>
+
+    <!-- PWA Meta Tags -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#00ff00">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="ICT Scanner">
+    <link rel="apple-touch-icon" href="images/logo.jpg">
+
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Share Tech Mono', monospace;
+            background: #000;
+            color: #0f0;
+            overflow: hidden;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            background: #000;
+            padding: 10px;
+            text-align: center;
+            border-bottom: 2px solid #0f0;
+        }
+
+        .header h1 {
+            font-size: 18px;
+            color: #0f0;
+            text-shadow: 0 0 10px #0f0;
+        }
+
+        #scanner-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        #qr-reader {
+            flex: 1;
+            width: 100%;
+        }
+
+        #qr-reader video {
+            width: 100% !important;
+            height: 100% !important;
+            object-fit: cover;
+        }
+
+        #scan-result {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(0, 0, 0, 0.95);
+            border: 3px solid #0f0;
+            padding: 20px;
+            border-radius: 10px;
+            text-align: center;
+            display: none;
+            z-index: 1000;
+            max-width: 90%;
+            box-shadow: 0 0 30px #0f0;
+        }
+
+        #scan-result.show {
+            display: block;
+        }
+
+        #scan-result img {
+            width: 120px;
+            height: 150px;
+            object-fit: cover;
+            border: 2px solid #0f0;
+            margin-bottom: 10px;
+        }
+
+        #scan-result h2 {
+            color: #fff;
+            font-size: 20px;
+            margin: 10px 0;
+        }
+
+        #scan-result p {
+            color: #0f0;
+            font-size: 14px;
+            margin: 5px 0;
+        }
+
+        .success-badge {
+            background: #0f0;
+            color: #000;
+            padding: 8px 15px;
+            border-radius: 5px;
+            font-weight: bold;
+            margin-top: 10px;
+            display: inline-block;
+        }
+
+        .error-badge {
+            background: #f00;
+            color: #fff;
+            padding: 8px 15px;
+            border-radius: 5px;
+            font-weight: bold;
+            margin-top: 10px;
+            display: inline-block;
+        }
+
+        .stats {
+            background: #000;
+            padding: 10px;
+            text-align: center;
+            border-top: 2px solid #0f0;
+            font-size: 12px;
+        }
+
+        .stats span {
+            margin: 0 10px;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="header">
+        <h1>🎯 ICT ATTENDANCE SCANNER</h1>
+        <div id="cloud-status" style="font-size: 12px; margin-top: 5px; color: #555;">Connecting...</div>
+    </div>
+
+    <div id="scanner-container">
+        <div id="qr-reader"></div>
+
+        <div id="scan-result">
+            <div id="result-content"></div>
+        </div>
+    </div>
+
+    <div class="stats">
+        <span>📅 <span id="current-date"></span></span>
+        <span>✓ <span id="scan-count">0</span> Scanned</span>
+        <button onclick="exportData()" style="
+            background: #0f0; 
+            color: black; 
+            border: none; 
+            padding: 5px 10px; 
+            border-radius: 4px; 
+            font-weight: bold; 
+            font-family: 'Share Tech Mono';
+            margin-left: 10px;
+            cursor: pointer;">EXPORT DATA</button>
+    </div>
+
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <script src="scripts/firebase-config.js"></script>
+
+    <script src="scripts/html5-qrcode.min.js"></script>
+    <script src="scripts/storage.js"></script>
+    <script src="scripts/attendance.js"></script>
+
+    <script>
+        // Initialize
+        storage.init();
+        attendance.init();
+
+        let scanCount = 0;
+        const today = new Date().toLocaleDateString();
+        document.getElementById('current-date').textContent = today;
+
+        // Start scanner immediately
+        const html5QrCode = new Html5Qrcode("qr-reader");
+
+        const config = {
+            fps: 10,
+            qrbox: { width: 250, height: 250 },
+            aspectRatio: 1.0
+        };
+
+        html5QrCode.start(
+            { facingMode: "environment" },
+            config,
+            onScanSuccess,
+            onScanError
+        ).catch(err => {
+            console.error("Scanner error:", err);
+            alert("Camera access denied. Please allow camera permission.");
+        });
+
+        function onScanSuccess(decodedText) {
+            const result = attendance.markPresent(decodedText, 'QR');
+            const resultDiv = document.getElementById('scan-result');
+            const contentDiv = document.getElementById('result-content');
+
+            if (result.success) {
+                // Success sound
+                const audio = new Audio('https://assets.mixkit.co/active_storage/sfx/2578/2578-preview.mp3');
+                audio.play().catch(e => console.log('Audio failed'));
+
+                scanCount++;
+                document.getElementById('scan-count').textContent = scanCount;
+
+                const sanitizedId = decodedText.replace(/\//g, '_');
+                contentDiv.innerHTML = `
+                    <img src="images/students/${sanitizedId}.jpg?v=${Date.now()}" 
+                         onerror="this.src='images/logo.jpg'; this.style.opacity='0.5';">
+                    <h2>${result.student.name}</h2>
+                    <p>ID: ${result.student.id}</p>
+                    <p>CLASS: ${result.student.class || 'N/A'}</p>
+                    <div class="success-badge">✓ ATTENDANCE RECORDED</div>
+                `;
+            } else {
+                contentDiv.innerHTML = `
+                    <h2 style="color: red;">SCAN ERROR</h2>
+                    <p style="color: white;">${result.message}</p>
+                    <div class="error-badge">✗ FAILED</div>
+                `;
+            }
+
+            resultDiv.classList.add('show');
+
+            // Auto hide after 3 seconds
+            setTimeout(() => {
+                resultDiv.classList.remove('show');
+            }, 3000);
+        }
+
+        function onScanError(error) {
+            // Ignore continuous scan errors
+        }
+
+        function exportData() {
+            try {
+                const logs = storage.getLogs();
+                if (!logs || logs.length === 0) {
+                    alert("No scan data found in this device.");
+                    return;
+                }
+
+                if (confirm(`Found ${logs.length} records. Download now?`)) {
+                    const dataStr = JSON.stringify(logs, null, 2);
+                    const blob = new Blob([dataStr], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+
+                    const a = document.createElement('a');
+                    a.style.display = 'none';
+                    a.href = url;
+                    a.download = `attendance_logs_${new Date().toISOString().slice(0, 10)}.json`;
+
+                    document.body.appendChild(a);
+                    a.click();
+
+                    // Cleanup
+                    setTimeout(() => {
+                        document.body.removeChild(a);
+                        window.URL.revokeObjectURL(url);
+                        alert("Export started! check your downloads folder.");
+                    }, 100);
+                }
+            } catch (e) {
+                alert("Export error: " + e.message);
+                console.error(e);
+            }
+        }
+
+        // Service Worker
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('/service-worker.js')
+                .then(reg => console.log('SW registered'))
+                .catch(err => console.log('SW failed'));
+        }
+    </script>
+</body>
+
+</html>

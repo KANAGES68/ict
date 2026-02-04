@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ICT LAB - ACCESS CONTROL</title>
+
+    <!-- PWA Meta Tags -->
+    <link rel="manifest" href="manifest.json">
+    <meta name="theme-color" content="#00ff00">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="ICT Attendance">
+    <link rel="apple-touch-icon" href="images/logo.jpg">
+
+    <link rel="stylesheet" href="styles/main.css">
+    <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <div class="overlay"></div>
+    <div class="scanline"></div>
+
+    <div class="container">
+        <!-- Scheduled Report Banner -->
+        <div id="scheduled-report-banner">
+            <span class="banner-text">⚠️ 8:00 AM ATTENDANCE REPORT READY</span>
+            <button class="banner-btn" onclick="attendanceUI.triggerScheduledReport()">SEND TO WHATSAPP</button>
+        </div>
+
+        <header>
+            <h1 class="glitch" data-text="ICT LAB ATTENDANCE">ICT LAB ATTENDANCE</h1>
+            <div id="clock">00:00:00</div>
+        </header>
+
+        <nav>
+            <button class="nav-btn active" onclick="app.showSection('checkin')">[ CHECK-IN ]</button>
+            <button class="nav-btn" onclick="app.showSection('class-checkin')">[ CLASS CHECK-IN ]</button>
+            <button class="nav-btn" onclick="app.showSection('attendance')">[ ATTENDANCE ]</button>
+            <button class="nav-btn" onclick="app.showSection('admin')">[ ADMIN CONSOLE ]</button>
+        </nav>
+
+        <main>
+            <!-- Check-In Section -->
+            <section id="checkin" class="active-section">
+                <!-- ... (existing checkin implementation) ... -->
+                <div class="terminal-box">
+                    <h2>>> AUTHENTICATION REQUIRED</h2>
+                    <p>Identify yourself to proceed.</p>
+
+                    <div class="input-group">
+                        <label for="student-id">STUDENT ID:</label>
+                        <input type="text" id="student-id" placeholder="ENTER ID..." autocomplete="off">
+                    </div>
+
+                    <div class="input-group">
+                        <label for="pc-number">PC NUMBER:</label>
+                        <select id="pc-number"
+                            style="padding: 10px; background: black; color: #0f0; border: 1px solid #0f0; font-family: 'Share Tech Mono'; width: 100%;">
+                            <option value="">-- SELECT PC --</option>
+                            <option value="1">PC 1</option>
+                            <option value="2">PC 2</option>
+                            <option value="3">PC 3</option>
+                            <option value="4">PC 4</option>
+                            <option value="5">PC 5</option>
+                            <option value="6">PC 6</option>
+                            <option value="7">PC 7</option>
+                            <option value="8">PC 8</option>
+                            <option value="9">PC 9</option>
+                            <option value="10">PC 10</option>
+                            <option value="11">PC 11</option>
+                            <option value="12">PC 12</option>
+                            <option value="13">PC 13</option>
+                            <option value="14">PC 14</option>
+                            <option value="15">PC 15</option>
+                            <option value="16">PC 16</option>
+                            <option value="17">PC 17</option>
+                            <option value="18">PC 18</option>
+                            <option value="19">PC 19</option>
+                            <option value="20">PC 20</option>
+                        </select>
+                    </div>
+
+                    <div id="scanner-container" class="hidden">
+                        <div id="qr-reader" style="width: 100%"></div>
+                        <button id="close-scanner-btn" class="action-btn small">CLOSE SCANNER</button>
+                    </div>
+
+                    <button id="scan-qr-btn" class="action-btn">SCAN QR CODE</button>
+                    <button id="verify-btn" class="action-btn">VERIFY IDENTITY</button>
+
+                    <div id="access-message"></div>
+                </div>
+            </section>
+
+            <!-- Class Check-In Section -->
+            <section id="class-checkin" class="hidden">
+                <div class="terminal-box">
+                    <h2>>> CLASS ATTENDANCE MANUAL CHECK</h2>
+                    <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                        <select id="class-select" onchange="app.renderClassStudents(this.value)"
+                            style="flex: 1; padding: 10px; background: black; color: #0f0; border: 1px solid #0f0; font-family: 'Share Tech Mono';">
+                            <option value="">-- SELECT CLASS --</option>
+                        </select>
+                        <button onclick="app.refreshClassList()" class="action-btn small">REFRESH</button>
+                    </div>
+
+                    <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                        <label for="class-pc-number"
+                            style="color: #0f0; min-width: 100px; display: flex; align-items: center;">PC
+                            NUMBER:</label>
+                        <select id="class-pc-number"
+                            style="flex: 1; padding: 10px; background: black; color: #0f0; border: 1px solid #0f0; font-family: 'Share Tech Mono';">
+                            <option value="">-- SELECT PC --</option>
+                            <option value="1">PC 1</option>
+                            <option value="2">PC 2</option>
+                            <option value="3">PC 3</option>
+                            <option value="4">PC 4</option>
+                            <option value="5">PC 5</option>
+                            <option value="6">PC 6</option>
+                            <option value="7">PC 7</option>
+                            <option value="8">PC 8</option>
+                            <option value="9">PC 9</option>
+                            <option value="10">PC 10</option>
+                            <option value="11">PC 11</option>
+                            <option value="12">PC 12</option>
+                            <option value="13">PC 13</option>
+                            <option value="14">PC 14</option>
+                            <option value="15">PC 15</option>
+                            <option value="16">PC 16</option>
+                            <option value="17">PC 17</option>
+                            <option value="18">PC 18</option>
+                            <option value="19">PC 19</option>
+                            <option value="20">PC 20</option>
+                        </select>
+                    </div>
+
+                    <div id="class-student-list" class="dashboard-grid"
+                        style="display: block; max-height: 400px; overflow-y: auto;">
+                        <!-- Students will be rendered here -->
+                        <p style="text-align: center; color: #555;">SELECT A CLASS TO BEGIN</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Attendance Section -->
+            <section id="attendance" class="hidden">
+                <div class="terminal-box">
+                    <h2>>> ATTENDANCE SYSTEM</h2>
+                    <p>Mark student attendance using barcode scanner or manual selection</p>
+
+                    <!-- Date Selector -->
+                    <div class="input-group" style="margin-bottom: 20px;">
+                        <label for="attendance-date">DATE:</label>
+                        <input type="date" id="attendance-date"
+                            style="padding: 10px; background: black; color: #0f0; border: 1px solid #0f0; font-family: 'Share Tech Mono'; width: 100%;"
+                            onchange="attendanceUI.changeDate(this.value)">
+                    </div>
+
+                    <!-- Barcode Scanner Section -->
+                    <div style="margin-bottom: 20px;">
+                        <h3 style="color: #0f0; margin-bottom: 10px;">BARCODE SCANNER</h3>
+
+                        <!-- Scan Result Display -->
+                        <div id="attendance-scan-result" style="
+                            display: none;
+                            border: 2px solid #0f0;
+                            padding: 20px;
+                            margin-bottom: 20px;
+                            text-align: center;
+                            background: rgba(0, 50, 0, 0.3);
+                        ">
+                            <!-- Populated by JS -->
+                        </div>
+
+                        <div id="attendance-scanner-container" class="hidden">
+                            <div id="attendance-qr-reader" style="width: 100%; margin-bottom: 10px;"></div>
+                            <button id="close-attendance-scanner-btn" class="action-btn small">CLOSE SCANNER</button>
+                        </div>
+                        <button id="start-attendance-scanner-btn" class="action-btn">START BARCODE SCANNER</button>
+                    </div>
+
+                    <!-- Manual Selection Section -->
+                    <div style="margin-bottom: 20px;">
+                        <h3 style="color: #0f0; margin-bottom: 10px;">MANUAL SELECTION</h3>
+                        <div style="display: flex; gap: 10px; margin-bottom: 10px;">
+                            <select id="attendance-class-select" onchange="attendanceUI.filterByClass(this.value)"
+                                style="flex: 1; padding: 10px; background: black; color: #0f0; border: 1px solid #0f0; font-family: 'Share Tech Mono';">
+                                <option value="">-- ALL CLASSES --</option>
+                            </select>
+                            <input type="text" id="attendance-search" placeholder="SEARCH STUDENT..."
+                                onkeyup="attendanceUI.searchStudent(this.value)"
+                                style="flex: 1; padding: 10px; background: black; color: #0f0; border: 1px solid #0f0; font-family: 'Share Tech Mono';">
+                        </div>
+                        <div id="attendance-student-list"
+                            style="max-height: 300px; overflow-y: auto; border: 1px solid #333; padding: 10px;">
+                            <!-- Student list will be rendered here -->
+                        </div>
+                    </div>
+
+                    <!-- Today's Attendance Summary -->
+                    <div class="card full-width" style="margin-top: 20px;">
+                        <h3>TODAY'S ATTENDANCE</h3>
+                        <div id="attendance-stats" style="margin-bottom: 10px; color: #0a0;">
+                            <p>Total Present: <span id="total-present">0</span></p>
+                        </div>
+                        <div style="margin-bottom: 10px;">
+                            <button onclick="attendanceUI.exportToday()" class="action-btn small">EXPORT TODAY'S
+                                ATTENDANCE</button>
+                        </div>
+                        <div id="today-attendance-list"
+                            style="max-height: 200px; overflow-y: auto; border: 1px solid #333; padding: 5px;">
+                            <!-- Today's attendance will be rendered here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Attendance Reports -->
+                <div class="terminal-box" style="margin-top: 20px;">
+                    <h2>>> ATTENDANCE REPORTS</h2>
+
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px;">
+                        <div class="input-group">
+                            <label for="report-start-date">START DATE:</label>
+                            <input type="date" id="report-start-date"
+                                style="padding: 10px; background: black; color: #0f0; border: 1px solid #0f0; font-family: 'Share Tech Mono'; width: 100%;">
+                        </div>
+                        <div class="input-group">
+                            <label for="report-end-date">END DATE:</label>
+                            <input type="date" id="report-end-date"
+                                style="padding: 10px; background: black; color: #0f0; border: 1px solid #0f0; font-family: 'Share Tech Mono'; width: 100%;">
+                        </div>
+                    </div>
+
+                    <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                        <select id="report-class-filter"
+                            style="flex: 1; padding: 10px; background: black; color: #0f0; border: 1px solid #0f0; font-family: 'Share Tech Mono';">
+                            <option value="">-- ALL CLASSES --</option>
+                        </select>
+                        <button onclick="attendanceUI.generateReport()" class="action-btn">GENERATE REPORT</button>
+                        <select id="whatsapp-target"
+                            style="padding: 10px; background: #25d366; color: black; border: 1px solid #25d366; font-family: 'Share Tech Mono'; font-weight: bold; margin-right: 5px;">
+                            <option value="60129494758">MAIN (60129494758)</option>
+                            <option value="601126458603">SCHEDULED (01126458603)</option>
+                            <option value="60125742950">NEW (60125742950)</option>
+                            <option value="60194188293">OTHER (60194188293)</option>
+                        </select>
+                        <button onclick="attendanceUI.sendToWhatsapp()" class="action-btn"
+                            style="background: #25d366; border-color: #25d366; color: black;">SEND TO WHATSAPP</button>
+                        <button onclick="attendanceUI.exportReport()" class="action-btn">EXPORT CSV</button>
+                    </div>
+
+                    <div id="report-stats" class="card" style="margin-bottom: 20px;">
+                        <h3>STATISTICS</h3>
+                        <p>Total Records: <span id="stat-total-records">0</span></p>
+                        <p>Unique Students: <span id="stat-unique-students">0</span></p>
+                        <p>Date Range: <span id="stat-date-range">-</span></p>
+                    </div>
+
+                    <div id="report-list"
+                        style="max-height: 400px; overflow-y: auto; border: 1px solid #333; padding: 10px;">
+                        <!-- Report data will be rendered here -->
+                    </div>
+                </div>
+            </section>
+
+            <!-- Admin Section -->
+            <section id="admin" class="hidden">
+                <div id="admin-login">
+                    <div class="terminal-box">
+                        <h2>>> ADMIN ACCESS</h2>
+                        <input type="password" id="admin-pass" placeholder="PASSWORD">
+                        <button id="admin-login-btn" class="action-btn">LOGIN</button>
+                    </div>
+                </div>
+
+                <div id="admin-dashboard" class="hidden">
+                    <div class="dashboard-grid">
+                        <div class="card">
+                            <h3>STUDENT REGISTRATION</h3>
+                            <input type="text" id="new-name" placeholder="FULL NAME">
+                            <input type="text" id="new-class" placeholder="CLASS (e.g. 2 ALLI)">
+                            <input type="text" id="new-id" placeholder="STUDENT ID">
+                            <button onclick="admin.registerStudent()" class="action-btn small">REGISTER</button>
+                        </div>
+
+                        <div class="card">
+                            <h3>BULK UPLOAD</h3>
+                            <p>Upload .CSV or Paste Data</p>
+                            <input type="file" id="csv-input" accept=".csv" style="margin-bottom: 10px;">
+                            <textarea id="bulk-data" placeholder="Name,ID (One per line)"></textarea>
+                            <button onclick="admin.bulkUpload()" class="action-btn small">PROCESS BATCH</button>
+                        </div>
+                    </div>
+
+                    <div class="card full-width">
+                        <h3>SYSTEM LOGS <span id="cloud-status"
+                                style="font-size: 14px; margin-left: 10px; color: #555;">(Connecting...)</span></h3>
+                        <div style="margin-bottom: 10px;">
+                            <button onclick="admin.refreshDatabase()" class="action-btn small">REFRESH</button>
+                            <button onclick="admin.downloadLogs()" class="action-btn small">EXPORT CSV</button>
+                            <button onclick="admin.importMobileData()" class="action-btn small"
+                                style="background: #2196F3; border-color: #2196F3; color: white;">IMPORT MOBILE
+                                DATA</button>
+                            <input type="file" id="import-mobile-input" accept=".json" style="display: none;">
+                            <button onclick="admin.clearLogs()" class="action-btn small"
+                                style="background: darkred; border-color: red;">CLEAR DATABASE</button>
+                        </div>
+                        <div id="logs-container"
+                            style="max-height: 300px; overflow-y: auto; border: 1px solid #333; padding: 5px;">
+                            <!-- Logs will appear here -->
+                        </div>
+                    </div>
+
+                    <div class="card full-width">
+                        <h3>DATABASE</h3>
+                        <input type="text" id="search-student" placeholder="SEARCH STUDENT..."
+                            onkeyup="admin.filterStudents()">
+                        <div style="display: flex; gap: 10px; margin: 10px 0;">
+                            <button onclick="admin.refreshDatabase()" class="action-btn small"
+                                style="flex: 1; background: #2196F3; border-color: #2196F3;">REFRESH DATABASE</button>
+                            <select id="admin-card-class-select"
+                                style="flex: 1; padding: 10px; background: black; color: #0f0; border: 1px solid #0f0; font-family: 'Share Tech Mono';">
+                                <option value="">-- ALL CLASSES --</option>
+                            </select>
+                            <button onclick="admin.downloadAllCards()" class="action-btn small"
+                                style="flex: 1;">DOWNLOAD STUDENT CARDS</button>
+                            <button onclick="attendance.generateAllCards()" class="action-btn small"
+                                style="flex: 1; background: #0a0; border-color: #0f0;">GENERATE BARCODE CARDS</button>
+                        </div>
+                        <div id="student-list">
+                            <!-- Student list -->
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Modal for Matrix Card -->
+        <div id="card-modal" class="modal hidden">
+            <div class="modal-content terminal-box">
+                <span class="close-btn"
+                    onclick="document.getElementById('card-modal').classList.add('hidden')">&times;</span>
+                <div id="student-card-view"></div>
+                <button class="action-btn" onclick="window.print()">PRINT CARD</button>
+            </div>
+        </div>
+
+        <!-- Modal for Edit Student -->
+        <div id="edit-modal" class="modal hidden">
+            <div class="modal-content terminal-box">
+                <span class="close-btn"
+                    onclick="document.getElementById('edit-modal').classList.add('hidden')">&times;</span>
+                <h2>>> EDIT STUDENT</h2>
+                <input type="hidden" id="edit-student-id">
+                <div class="input-group">
+                    <label for="edit-name">NAME:</label>
+                    <input type="text" id="edit-name" placeholder="FULL NAME">
+                </div>
+                <div class="input-group">
+                    <label for="edit-class">CLASS:</label>
+                    <input type="text" id="edit-class" placeholder="CLASS (e.g. 2 ALLI)">
+                </div>
+                <div class="input-group">
+                    <label for="edit-delima">DELIMA ID:</label>
+                    <input type="text" id="edit-delima" placeholder="DELIMA ID">
+                </div>
+                <button class="action-btn" onclick="admin.saveStudentEdit()">SAVE CHANGES</button>
+                <button class="action-btn" style="background: #333; border-color: #666;"
+                    onclick="document.getElementById('edit-modal').classList.add('hidden')">CANCEL</button>
+            </div>
+        </div>
+
+        <footer>
+            <p>SYSTEM STATUS: <span class="blink">ONLINE</span></p>
+        </footer>
+    </div>
+
+    <script src="scripts/data_seed.js"></script>
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <script src="scripts/firebase-config.js"></script>
+
+    <script src="scripts/utils.js"></script>
+    <script src="scripts/storage.js?v=2"></script>
+    <script src="scripts/qrcode.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+    <script src="scripts/html5-qrcode.min.js"></script>
+    <script src="scripts/attendance.js?v=2"></script>
+    <script src="scripts/attendanceUI.js?v=2"></script>
+    <script src="scripts/auth.js?v=2"></script>
+    <script src="scripts/app.js?v=2"></script>
+
+    <!-- PWA Service Worker Registration -->
+    <script>
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('/service-worker.js')
+                    .then(registration => {
+                        console.log('ServiceWorker registered:', registration);
+                    })
+                    .catch(err => {
+                        console.log('ServiceWorker registration failed:', err);
+                    });
+            });
+        }
+    </script>
+</body>
+
+</html>
